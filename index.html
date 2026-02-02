@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Surfers Simple</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #87CEEB, #1E90FF);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            padding: 20px;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background-color: #2c3e50;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background-color: #34495e;
+        }
+        
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            z-index: 10;
+        }
+        
+        .score, .lives {
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 20px;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            z-index: 10;
+        }
+        
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.8);
+            border: 4px solid #2c3e50;
+            font-size: 30px;
+            font-weight: bold;
+            color: #2c3e50;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.1s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            user-select: none;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.9);
+            background-color: rgba(200, 200, 200, 0.9);
+        }
+        
+        .start-screen, .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.85);
+            color: white;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .game-over-screen {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 50px;
+            margin-bottom: 20px;
+            color: #FFD700;
+            text-shadow: 0 0 10px #FF4500;
+        }
+        
+        h2 {
+            font-size: 40px;
+            margin-bottom: 20px;
+            color: #FF6347;
+        }
+        
+        p {
+            font-size: 20px;
+            margin-bottom: 15px;
+            max-width: 600px;
+            line-height: 1.5;
+        }
+        
+        .instructions {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .start-btn, .restart-btn {
+            background-color: #FF4500;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(255, 69, 0, 0.4);
+        }
+        
+        .start-btn:hover, .restart-btn:hover {
+            background-color: #FF6347;
+            transform: translateY(-3px);
+        }
+        
+        .key-hint {
+            display: inline-block;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 0 5px;
+            font-family: monospace;
+        }
+        
+        .character {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 850px) {
+            .game-container {
+                width: 95vw;
+                height: 70vh;
+            }
+            
+            .control-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 25px;
+            }
+            
+            h1 {
+                font-size: 40px;
+            }
+            
+            h2 {
+                font-size: 30px;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 20px;
+            }
+            
+            .controls {
+                gap: 20px;
+            }
+            
+            h1 {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-ui">
+            <div class="score">PUNTOS: <span id="scoreValue">0</span></div>
+            <div class="lives">VIDAS: <span id="livesValue">3</span></div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-btn" id="leftBtn">←</div>
+            <div class="control-btn" id="rightBtn">→</div>
+        </div>
+        
+        <div class="start-screen" id="startScreen">
+            <div class="character">🏃‍♂️</div>
+            <h1>SUBWAY SURFERS</h1>
+            <p>¡Corre por las vías del metro y esquiva los trenes!</p>
+            
+            <div class="instructions">
+                <p>Usa las flechas <span class="key-hint">←</span> <span class="key-hint">→</span> o los botones para moverte</p>
+                <p>Esquiva los trenes y recolecta monedas para sumar puntos</p>
+                <p>Tienes 3 vidas - ¡cuídalas!</p>
+            </div>
+            
+            <button class="start-btn" id="startBtn">¡COMENZAR!</button>
+        </div>
+        
+        <div class="game-over-screen" id="gameOverScreen">
+            <h2>¡GAME OVER!</h2>
+            <div class="character">😵</div>
+            <p>Tu puntuación: <span id="finalScore">0</span></p>
+            <p id="gameOverMessage">¡Inténtalo de nuevo!</p>
+            <button class="restart-btn" id="restartBtn">REINICIAR</button>
+        </div>
+    </div>
+
+    <script>
+        // Elementos del DOM
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const scoreValue = document.getElementById('scoreValue');
+        const livesValue = document.getElementById('livesValue');
+        const finalScore = document.getElementById('finalScore');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        
+        // Variables del juego
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let gameSpeed = 5;
+        let gameFrame = 0;
+        
+        // Jugador
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 120,
+            width: 50,
+            height: 80,
+            speed: 8,
+            color: '#3498db',
+            moveLeft: false,
+            moveRight: false
+        };
+        
+        // Obstáculos (trenes)
+        const trains = [];
+        const trainColors = ['#e74c3c', '#f39c12', '#9b59b6', '#e67e22'];
+        
+        // Monedas
+        const coins = [];
+        const coinColor = '#FFD700';
+        
+        // Pistas (carriles)
+        const lanes = [
+            {x: canvas.width * 0.2, width: 80},
+            {x: canvas.width * 0.5, width: 80},
+            {x: canvas.width * 0.8, width: 80}
+        ];
+        let currentLane = 1; // Comienza en el carril central
+        
+        // Inicializar el juego
+        function initGame() {
+            score = 0;
+            lives = 3;
+            gameSpeed = 5;
+            gameFrame = 0;
+            trains.length = 0;
+            coins.length = 0;
+            currentLane = 1;
+            player.x = lanes[currentLane].x - player.width / 2;
+            player.moveLeft = false;
+            player.moveRight = false;
+            
+            updateUI();
+        }
+        
+        // Actualizar la UI
+        function updateUI() {
+            scoreValue.textContent = score;
+            livesValue.textContent = lives;
+        }
+        
+        // Dibujar el jugador
+        function drawPlayer() {
+            // Cuerpo
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Cabeza
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y + 15, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Brazos y piernas
+            ctx.fillStyle = player.color;
+            // Brazos
+            ctx.fillRect(player.x - 10, player.y + 25, 10, 25);
+            ctx.fillRect(player.x + player.width, player.y + 25, 10, 25);
+            // Piernas
+            ctx.fillRect(player.x, player.y + player.height, 15, 30);
+            ctx.fillRect(player.x + player.width - 15, player.y + player.height, 15, 30);
+            
+            // Detalles de la cara
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2 - 5, player.y + 10, 3, 0, Math.PI * 2);
+            ctx.arc(player.x + player.width/2 + 5, player.y + 10, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Sonrisa
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y + 20, 8, 0, Math.PI);
+            ctx.stroke();
+        }
+        
+        // Dibujar las vías y carriles
+        function drawTracks() {
+            // Suelo
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+            
+            // Vías del tren
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(0, canvas.height - 30, canvas.width, 10);
+            
+            // Durmientes de las vías
+            ctx.fillStyle = '#95a5a6';
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.fillRect(i, canvas.height - 30, 30, 10);
+            }
+            
+            // Carriles (para el jugador)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 2;
+            lanes.forEach(lane => {
+                ctx.beginPath();
+                ctx.moveTo(lane.x, canvas.height - 120);
+                ctx.lineTo(lane.x, canvas.height - 40);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(lane.x + lane.width, canvas.height - 120);
+                ctx.lineTo(lane.x + lane.width, canvas.height - 40);
+                ctx.stroke();
+            });
+            
+            // Marcas en el suelo
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.setLineDash([10, 15]);
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 20);
+            ctx.lineTo(canvas.width, canvas.height - 20);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        
+        // Crear un nuevo tren
+        function createTrain() {
+            // Solo crear un tren en carriles aleatorios
+            const laneIndex = Math.floor(Math.random() * lanes.length);
+            const lane = lanes[laneIndex];
+            
+            trains.push({
+                x: lane.x,
+                y: -100,
+                width: lane.width,
+                height: 150,
+                color: trainColors[Math.floor(Math.random() * trainColors.length)],
+                speed: gameSpeed + Math.random() * 2,
+                lane: laneIndex
+            });
+        }
+        
+        // Dibujar los trenes
+        function drawTrains() {
+            trains.forEach(train => {
+                // Cuerpo del tren
+                ctx.fillStyle = train.color;
+                ctx.fillRect(train.x, train.y, train.width, train.height);
+                
+                // Ventanas
+                ctx.fillStyle = '#3498db';
+                for (let i = 0; i < 4; i++) {
+                    ctx.fillRect(train.x + 10 + i * 15, train.y + 15, 10, 15);
+                }
+                
+                // Detalles
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(train.x, train.y, train.width, 10); // Techo
+                ctx.fillRect(train.x, train.y + train.height - 10, train.width, 10); // Base
+                
+                // Ruedas
+                ctx.fillStyle = '#2c3e50';
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.arc(train.x + 15 + i * 25, train.y + train.height - 5, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(train.x + train.width - 15 - i * 25, train.y + train.height - 5, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Luces
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(train.x + 5, train.y + 20, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(train.x + train.width - 5, train.y + 20, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // Actualizar los trenes
+        function updateTrains() {
+            for (let i = trains.length - 1; i >= 0; i--) {
+                trains[i].y += trains[i].speed;
+                
+                // Eliminar trenes que han salido de la pantalla
+                if (trains[i].y > canvas.height) {
+                    trains.splice(i, 1);
+                    score += 10; // Puntos por esquivar un tren
+                }
+                
+                // Detectar colisión con el jugador
+                if (detectCollision(player, trains[i])) {
+                    trains.splice(i, 1);
+                    lives--;
+                    updateUI();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+            
+            // Crear nuevos trenes aleatoriamente
+            if (gameFrame % 120 === 0) {
+                createTrain();
+            }
+        }
+        
+        // Crear una nueva moneda
+        function createCoin() {
+            const laneIndex = Math.floor(Math.random() * lanes.length);
+            const lane = lanes[laneIndex];
+            
+            coins.push({
+                x: lane.x + Math.random() * (lane.width - 20),
+                y: -30,
+                radius: 10,
+                color: coinColor,
+                speed: gameSpeed,
+                lane: laneIndex
+            });
+        }
+        
+        // Dibujar las monedas
+        function drawCoins() {
+            coins.forEach(coin => {
+                // Moneda brillante
+                ctx.fillStyle = coin.color;
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Reflejo
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.beginPath();
+                ctx.arc(coin.x - 3, coin.y - 3, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Detalle interior
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y, coin.radius - 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Símbolo de dinero
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', coin.x, coin.y);
+            });
+        }
+        
+        // Actualizar las monedas
+        function updateCoins() {
+            for (let i = coins.length - 1; i >= 0; i--) {
+                coins[i].y += coins[i].speed;
+                
+                // Eliminar monedas que han salido de la pantalla
+                if (coins[i].y > canvas.height) {
+                    coins.splice(i, 1);
+                }
+                
+                // Detectar recolección de monedas
+                if (detectCollision(player, coins[i])) {
+                    coins.splice(i, 1);
+                    score += 50; // Puntos por recolectar una moneda
+                    updateUI();
+                }
+            }
+            
+            // Crear nuevas monedas aleatoriamente
+            if (gameFrame % 80 === 0) {
+                createCoin();
+            }
+        }
+        
+        // Detectar colisión entre dos objetos
+        function detectCollision(obj1, obj2) {
+            // Si obj2 tiene radio (es una moneda)
+            if (obj2.radius) {
+                const distX = Math.abs(obj1.x + obj1.width/2 - obj2.x);
+                const distY = Math.abs(obj1.y + obj1.height/2 - obj2.y);
+                
+                if (distX > (obj1.width/2 + obj2.radius)) return false;
+                if (distY > (obj1.height/2 + obj2.radius)) return false;
+                
+                if (distX <= (obj1.width/2)) return true;
+                if (distY <= (obj1.height/2)) return true;
+                
+                const dx = distX - obj1.width/2;
+                const dy = distY - obj1.height/2;
+                return (dx * dx + dy * dy <= (obj2.radius * obj2.radius));
+            }
+            // Si obj2 es rectangular (es un tren)
+            else {
+                return obj1.x < obj2.x + obj2.width &&
+                       obj1.x + obj1.width > obj2.x &&
+                       obj1.y < obj2.y + obj2.height &&
+                       obj1.y + obj1.height > obj2.y;
+            }
+        }
+        
+        // Mover al jugador
+        function movePlayer() {
+            if (player.moveLeft && currentLane > 0) {
+                currentLane--;
+                player.moveLeft = false;
+            }
+            
+            if (player.moveRight && currentLane < lanes.length - 1) {
+                currentLane++;
+                player.moveRight = false;
+            }
+            
+            // Suavizar el movimiento hacia el carril objetivo
+            const targetX = lanes[currentLane].x - player.width / 2;
+            const dx = targetX - player.x;
+            player.x += dx * 0.2; // Interpolación suave
+        }
+        
+        // Dibujar el juego
+        function draw() {
+            // Limpiar el canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Dibujar elementos
+            drawTracks();
+            drawTrains();
+            drawCoins();
+            drawPlayer();
+            
+            // Efecto de velocidad (líneas laterales)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 20]);
+            
+            for (let i = 0; i < 5; i++) {
+                const y = (gameFrame * 2 + i * 40) % (canvas.height + 80) - 40;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(30, y);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(canvas.width - 30, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            ctx.setLineDash([]);
+        }
+        
+        // Actualizar el juego
+        function update() {
+            if (!gameRunning) return;
+            
+            gameFrame++;
+            
+            // Aumentar la dificultad con el tiempo
+            if (gameFrame % 600 === 0) {
+                gameSpeed += 0.5;
+            }
+            
+            movePlayer();
+            updateTrains();
+            updateCoins();
+            draw();
+            
+            // Continuar el bucle del juego
+            requestAnimationFrame(update);
+        }
+        
+        // Iniciar el juego
+        function startGame() {
+            initGame();
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            gameRunning = true;
+            update();
+        }
+        
+        // Finalizar el juego
+        function gameOver() {
+            gameRunning = false;
+            finalScore.textContent = score;
+            
+            // Mensaje personalizado según la puntuación
+            if (score < 500) {
+                gameOverMessage.textContent = "¡Sigue practicando!";
+            } else if (score < 1500) {
+                gameOverMessage.textContent = "¡Buen trabajo!";
+            } else if (score < 3000) {
+                gameOverMessage.textContent = "¡Excelente puntuación!";
+            } else {
+                gameOverMessage.textContent = "¡Eres un experto!";
+            }
+            
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // Event Listeners para controles táctiles
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            player.moveLeft = true;
+        });
+        
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            player.moveLeft = false;
+        });
+        
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            player.moveRight = true;
+        });
+        
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            player.moveRight = false;
+        });
+        
+        // Event Listeners para controles de teclado
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    player.moveLeft = true;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    player.moveRight = true;
+                    break;
+            }
+        });
+        
+        // Event Listeners para botones
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        
+        // Event Listeners para clics en los botones de control (para mouse)
+        leftBtn.addEventListener('mousedown', () => player.moveLeft = true);
+        leftBtn.addEventListener('mouseup', () => player.moveLeft = false);
+        leftBtn.addEventListener('mouseleave', () => player.moveLeft = false);
+        
+        rightBtn.addEventListener('mousedown', () => player.moveRight = true);
+        rightBtn.addEventListener('mouseup', () => player.moveRight = false);
+        rightBtn.addEventListener('mouseleave', () => player.moveRight = false);
+        
+        // Dibujar pantalla inicial
+        draw();
+    </script>
+</body>
+</html>
